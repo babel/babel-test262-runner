@@ -22,7 +22,6 @@
     "compressing": "^1.10.5",
     "core-js-bundle": "^3.42.0",
     "eshost": "^9.0.0",
-    "highland": "^2.13.5",
     "jest-worker": "^30.5.1",
     "lmdb": "^3.4.0",
     "make-tap-output": "^2.0.0"
