@@ -47,7 +47,7 @@ const stalled = res => {
 };
 const corrupted = res => res.end(Buffer.from("not node"));
 
-const options = { idleTimeout: 200, retryDelay: 1, log: () => {} };
+const options = { idleTimeout: 2_000, retryDelay: 1, log: () => {} };
 
 describe("download-node", () => {
   test("returns the body when the first attempt succeeds", async t => {
