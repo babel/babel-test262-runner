@@ -3,9 +3,12 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { Transform } = require("node:stream");
 const { describe, test } = require("node:test");
+const parser = require("@tap-format/parser");
 
 const { ROOT, runScript, tmpDir } = require("./helpers");
+const { parseTestResults } = require("../lib/compare-results");
 
 const SCRIPT = path.join(ROOT, "lib/compare-results");
 
@@ -149,5 +152,53 @@ describe("compare-results", () => {
 
     assert.notEqual(status, 0);
     assert.match(stderr, /artifact file paths required/);
+  });
+});
+
+describe("parseTestResults", () => {
+  function writeTap(t, contents) {
+    const file = path.join(tmpDir(t), "results.tap");
+    fs.writeFileSync(file, contents);
+    return file;
+  }
+
+  test("resolves with the records of the TAP parser", async t => {
+    const file = writeTap(t, tap(pass(1, "a.js default"), fail(2, "b.js default")));
+
+    const assertions = (await parseTestResults(file)).filter(
+      record => record.type === "assertion"
+    );
+
+    assert.deepEqual(
+      assertions.map(({ ok, title }) => ({ ok, title })),
+      [
+        { ok: true, title: "a.js default # (success)" },
+        { ok: false, title: "b.js default # (expected success, got runtime error)" },
+      ]
+    );
+  });
+
+  test("rejects when the file cannot be read", async t => {
+    const file = path.join(tmpDir(t), "missing.tap");
+
+    await assert.rejects(parseTestResults(file), { code: "ENOENT" });
+  });
+
+  test("rejects, instead of crashing, on a malformed record", async t => {
+    // Like the real parser, emit the record outside of the stream's own
+    // callbacks: a "data" listener that throws there is an uncaught exception,
+    // not an "error" event of the stream.
+    t.mock.method(
+      parser,
+      "stream",
+      () =>
+        new Transform({
+          transform: (_chunk, _encoding, callback) => callback(),
+          flush: callback => setImmediate(callback, null, "{not json"),
+        })
+    );
+    const file = writeTap(t, tap(pass(1, "a.js default")));
+
+    await assert.rejects(parseTestResults(file), SyntaxError);
   });
 });
