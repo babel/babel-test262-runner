@@ -27,5 +27,10 @@
     "lmdb": "^3.4.0",
     "make-tap-output": "^2.0.0",
     "tap-merge": "^0.3.1"
+  },
+  "overrides": {
+    "eshost": {
+      "socket.io": "^4.8.4"
+    }
   }
 }
