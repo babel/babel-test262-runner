@@ -170,6 +170,17 @@ describe("runTest", () => {
       await assertRuns(t, `$262.createRealm().gc();`);
     });
 
+    test("the global of another realm has its own builtins", async t => {
+      await assertRuns(
+        t,
+        `
+        var other = $262.createRealm().global;
+        if (typeof other.eval !== "function") throw new Error("no eval");
+        if (other.Array === Array) throw new Error("same Array");
+        if (other.eval("[]") instanceof Array) throw new Error("same realm");
+        `
+      );
+    });
   });
 
   describe("timeout", () => {
