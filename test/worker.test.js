@@ -155,6 +155,23 @@ describe("runTest", () => {
     });
   });
 
+  describe("$262", () => {
+    async function assertRuns(t, contents) {
+      setup(t);
+      const ret = await worker.runTest(makeTest(contents));
+      assert.equal(ret.result, "success", ret.error?.message);
+    }
+
+    test("gc runs the garbage collector", async t => {
+      await assertRuns(t, `$262.gc();`);
+    });
+
+    test("gc is available in other realms", async t => {
+      await assertRuns(t, `$262.createRealm().gc();`);
+    });
+
+  });
+
   describe("timeout", () => {
     test("kills the engine and reports the timeout", async t => {
       const engine = setup(t);
