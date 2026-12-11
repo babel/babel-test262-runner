@@ -156,7 +156,15 @@ describe("transform-eval", () => {
   test("ignores dynamic eval calls and other callees", () => {
     assert.equal(transpile("eval(code);"), "eval(code);");
     assert.equal(transpile(`foo("let x");`), `foo("let x");`);
-    assert.equal(transpile(`(0, eval)("let x");`), `(0,eval)("let x");`);
+    assert.equal(transpile(`(0, foo)("let x");`), `(0,foo)("let x");`);
+  });
+
+  test("compiles the source of indirect eval calls", () => {
+    assert.equal(transpile(`(0, eval)("let x = 1");`), `(0,eval)("var x=1;");`);
+  });
+
+  test("indirect eval code does not inherit strict mode", () => {
+    assert.equal(transpile(`"use strict"; (0, eval)("x;");`), `"use strict";(0,eval)("x;");`);
   });
 });
 

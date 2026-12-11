@@ -183,6 +183,16 @@ describe("runTest", () => {
     });
   });
 
+  test("compiles the source of indirect eval calls", async t => {
+    setup(t);
+    const ret = await worker.runTest(
+      makeTest(`print((0, eval)("let x = 1; x + 1"));`)
+    );
+
+    assert.equal(ret.result, "success", ret.error?.message);
+    assert.equal(ret.output, "2\n");
+  });
+
   describe("timeout", () => {
     test("kills the engine and reports the timeout", async t => {
       const engine = setup(t);
