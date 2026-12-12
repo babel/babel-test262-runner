@@ -155,6 +155,44 @@ describe("runTest", () => {
     });
   });
 
+  describe("$262", () => {
+    async function assertRuns(t, contents) {
+      setup(t);
+      const ret = await worker.runTest(makeTest(contents));
+      assert.equal(ret.result, "success", ret.error?.message);
+    }
+
+    test("gc runs the garbage collector", async t => {
+      await assertRuns(t, `$262.gc();`);
+    });
+
+    test("gc is available in other realms", async t => {
+      await assertRuns(t, `$262.createRealm().gc();`);
+    });
+
+    test("the global of another realm has its own builtins", async t => {
+      await assertRuns(
+        t,
+        `
+        var other = $262.createRealm().global;
+        if (typeof other.eval !== "function") throw new Error("no eval");
+        if (other.Array === Array) throw new Error("same Array");
+        if (other.eval("[]") instanceof Array) throw new Error("same realm");
+        `
+      );
+    });
+  });
+
+  test("compiles the source of indirect eval calls", async t => {
+    setup(t);
+    const ret = await worker.runTest(
+      makeTest(`print((0, eval)("let x = 1; x + 1"));`)
+    );
+
+    assert.equal(ret.result, "success", ret.error?.message);
+    assert.equal(ret.output, "2\n");
+  });
+
   describe("timeout", () => {
     test("kills the engine and reports the timeout", async t => {
       const engine = setup(t);
